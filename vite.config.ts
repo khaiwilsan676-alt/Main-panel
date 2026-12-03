@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
-  base: '/www.zyora.In/',
+  base: '/official_website/',
   plugins: [react()],
   define: {
     'process.env.NEXT_PUBLIC_BACKEND_URL': JSON.stringify('https://hurry-voice-chat-lz75.onrender.com'),
