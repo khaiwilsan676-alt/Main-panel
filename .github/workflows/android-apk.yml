@@ -32,6 +32,7 @@ jobs:
           gradle-version: '8.13'
 
       - name: Prepare stable release signing key
+        id: signing
         env:
           MECHAT_KEYSTORE_BASE64: ${{ secrets.MECHAT_KEYSTORE_BASE64 }}
           MECHAT_STORE_PASSWORD: ${{ secrets.MECHAT_STORE_PASSWORD }}
@@ -39,29 +40,53 @@ jobs:
           MECHAT_KEY_ALIAS: ${{ secrets.MECHAT_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          test -n "$MECHAT_KEYSTORE_BASE64" || (echo "Missing GitHub secret: MECHAT_KEYSTORE_BASE64" && exit 1)
-          test -n "$MECHAT_STORE_PASSWORD" || (echo "Missing GitHub secret: MECHAT_STORE_PASSWORD" && exit 1)
-          test -n "$MECHAT_KEY_PASSWORD" || (echo "Missing GitHub secret: MECHAT_KEY_PASSWORD" && exit 1)
-          test -n "$MECHAT_KEY_ALIAS" || (echo "Missing GitHub secret: MECHAT_KEY_ALIAS" && exit 1)
+          if [[ -z "$MECHAT_KEYSTORE_BASE64" || -z "$MECHAT_STORE_PASSWORD" || -z "$MECHAT_KEY_PASSWORD" || -z "$MECHAT_KEY_ALIAS" ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are not configured; building an installable debug APK."
+            exit 0
+          fi
           echo "$MECHAT_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mechat-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/mechat-release.jks" -storepass "$MECHAT_STORE_PASSWORD" -alias "$MECHAT_KEY_ALIAS" >/dev/null
-          echo "MECHAT_KEYSTORE_FILE=$RUNNER_TEMP/mechat-release.jks" >> "$GITHUB_ENV"
-          echo "MECHAT_STORE_PASSWORD=$MECHAT_STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "MECHAT_KEY_PASSWORD=$MECHAT_KEY_PASSWORD" >> "$GITHUB_ENV"
-          echo "MECHAT_KEY_ALIAS=$MECHAT_KEY_ALIAS" >> "$GITHUB_ENV"
+          {
+            echo "MECHAT_KEYSTORE_FILE=$RUNNER_TEMP/mechat-release.jks"
+            echo "MECHAT_STORE_PASSWORD=$MECHAT_STORE_PASSWORD"
+            echo "MECHAT_KEY_PASSWORD=$MECHAT_KEY_PASSWORD"
+            echo "MECHAT_KEY_ALIAS=$MECHAT_KEY_ALIAS"
+          } >> "$GITHUB_ENV"
+          echo "available=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build APK with stable signing identity
+      - name: Build signed release APK
+        if: steps.signing.outputs.available == 'true'
         run: gradle --no-daemon --no-build-cache :app:assembleRelease
 
-      - name: Verify APK signature
+      - name: Verify release APK signature
+        if: steps.signing.outputs.available == 'true'
         run: |
           apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
           apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 
-      - name: Upload APK
+      - name: Build installable debug APK
+        if: steps.signing.outputs.available != 'true'
+        run: gradle --no-daemon --no-build-cache :app:assembleDebug
+
+      - name: Verify debug APK signature
+        if: steps.signing.outputs.available != 'true'
+        run: apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: me-chat-installable-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload installable debug APK
+        if: steps.signing.outputs.available != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: me-chat-installable-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
