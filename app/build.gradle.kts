@@ -13,11 +13,23 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    signingConfigs {
+        create("release") {
+            val storeFilePath = System.getenv("MECHAT_KEYSTORE_FILE")
+            val storePasswordValue = System.getenv("MECHAT_STORE_PASSWORD")
+            val keyAliasValue = System.getenv("MECHAT_KEY_ALIAS")
+            val keyPasswordValue = System.getenv("MECHAT_KEY_PASSWORD")
+            if (!storeFilePath.isNullOrBlank()) {
+                storeFile = file(storeFilePath)
+            }
+            if (!storePasswordValue.isNullOrBlank()) storePassword = storePasswordValue
+            if (!keyAliasValue.isNullOrBlank()) keyAlias = keyAliasValue
+            if (!keyPasswordValue.isNullOrBlank()) keyPassword = keyPasswordValue
+        }
+    }
     buildTypes {
         release {
-            // Use the standard debug certificate for a directly installable
-            // test/release APK; replace with a private release key before Play Store upload.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
