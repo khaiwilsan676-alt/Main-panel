@@ -28,12 +28,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Build signed installable APK
+        run: gradle --no-daemon --no-build-cache :app:assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: me-chat-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: me-chat-installable-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
