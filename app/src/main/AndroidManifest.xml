@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
+        android:icon="@drawable/mechat_launcher"
+        android:roundIcon="@drawable/mechat_launcher"
         android:allowBackup="false"
-        android:label="Me chat"
+        android:label="MeChat"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
