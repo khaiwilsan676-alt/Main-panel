@@ -66,7 +66,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.launch
 
-private const val BASE_ICON_URL = "https://raw.githubusercontent.com/Khai-dev/MeChat/main/"
+private const val BASE_ICON_URL = "https://raw.githubusercontent.com/khaiwilsan676-alt/Me-chat/main/"
 
 private data class MainTab(
     val label: String,
