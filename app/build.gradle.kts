@@ -15,7 +15,10 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // Use the standard debug certificate for a directly installable
+            // test/release APK; replace with a private release key before Play Store upload.
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
